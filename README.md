@@ -14,7 +14,7 @@
 
 Ветки: `lighting-equipment-lab1` — ЛР1 (коллекция в памяти, три GET),
 `lighting-equipment-lab2` — ЛР2 (база данных, шесть HTTP-методов, HTML-страницы),
-`lighting-equipment-lab3` — ЛР3 (веб-сервис, десять методов),
+`lighting-equipment-lab3` — ЛР3 (веб-сервис, двенадцать методов),
 `lighting-equipment-lab4` — ЛР4 (JWT, Redis, Swagger).
 
 ## Структура проекта
@@ -36,7 +36,7 @@ internal/app/
   repository/lighting_user.go              # запросы домена "проектировщики" (ORM)
   handler/handler.go                       # маршруты, доступ гостя и создателя, Swagger UI
   handler/auth.go                          # middleware проверки JWT
-  handler/lighting_equipment.go            # семь методов домена "светильники"
+  handler/lighting_equipment.go            # девять методов домена "светильники"
   handler/lighting_user.go                 # регистрация, вход (выдача JWT), выход
   handler/current_lighting_user.go         # текущий проектировщик из JWT
   handler/media.go                         # проверка файлов и генерация имён
@@ -50,7 +50,7 @@ docker-compose.yml                         # Minio, PostgreSQL, Adminer, Redis
 
 ## Таблицы БД
 
-Три таблицы, каскадное удаление запрещено (все внешние ключи `ON DELETE RESTRICT`).
+Пять таблиц, каскадное удаление запрещено (все внешние ключи `ON DELETE RESTRICT`).
 
 ### `lighting_users` — проектировщики освещения (пользователи)
 
@@ -380,7 +380,7 @@ docker exec -it lighting-equipment-go-redis redis-cli TTL 'lumicalc.jwt.blacklis
 7. Импортировать в Postman коллекцию `docs/lumicalc.postman_collection.json`.
    Запрос «Аутентификация» сам сохраняет `accessToken` в переменную коллекции,
    методы создателя подставляют его в заголовок `Authorization`.
-   В коллекции десять запросов — по одному на метод. Ответ `401` для гостя показывается
+   В коллекции двенадцать запросов — по одному на метод. Ответ `401` для гостя показывается
    тем же запросом «Публикация светильника», если на вкладке Authorization выбрать No Auth.
    Лента — один запрос: параметры `equipmentId` и `next` включаются галочками на вкладке Params.
    В запросе добавления выбрать файлы фото и видео вручную, например из папки `assets/`.
@@ -390,3 +390,26 @@ docker exec -it lighting-equipment-go-redis redis-cli TTL 'lumicalc.jwt.blacklis
    go install github.com/swaggo/swag/cmd/swag@v1.16.6
    swag init -g cmd/lighting-equipment/main.go -o docs --parseInternal
    ```
+
+## Дополнительные характеристики светильника
+
+С ЛР4 схема включает пять таблиц. `lighting_attributes` — справочник: `attribute_id integer PK`, `attribute_name varchar(100) UNIQUE NOT NULL`. `lighting_equipment_attribute_values` — вертикальная таблица значений: `equipment_id integer PK FK`, `attribute_id integer PK FK`, `attribute_value varchar(500) NOT NULL`. Составной PK `(equipment_id, attribute_id)` запрещает повтор одной характеристики у модели; внешние ключи имеют RESTRICT. Это связь м-м между светильниками и атрибутами с собственным значением на связи. У разных светильников наборы различаются; добавление названия и строки значения не требует ALTER TABLE. Единица измерения указывается в имени, например «Цветовая температура, К». Мощность и угол остаются основными фиксированными полями.
+
+`GET /api/lighting-equipment/feed?equipmentId=1` возвращает `attributes: [{attributeId: 1, attributeName: "Цоколь", attributeValue: "E27"}]`. Черновик и ответ публикации тоже содержат `attributes`; без характеристик передаётся `[]`.
+
+- `GET /api/lighting-equipment/attributes` — справочник `{attributeId, attributeName}[]`, доступен гостю.
+- `PUT /api/lighting-equipment/{equipment_id}/attributes` — полная замена набора своего неудалённого светильника с JWT. Тело: `{"attributes":[{"attributeName":"Цоколь","attributeValue":"E27"}]}`. Новые имена автоматически создаются в справочнике. `{"attributes":[]}` очищает набор этой модели, сохраняя общий справочник. Нет поля или null — 400; неавторизованный запрос — 401; чужая модель — 403; отсутствующая/удалённая — 404.
+- PUT публикации принимает необязательный `attributes` с тем же составом. Отсутствующий массив сохраняет ранее заданные значения, пустой очищает их. Публикация и замена характеристик выполняются в одной транзакции.
+
+До 50 характеристик на модель; имя 1–100 символов, значение 1–500. Пробелы по краям удаляются, пустые строки и повтор одного имени отклоняются с 400. Имена сравниваются с учётом регистра. Удаление строки у модели не удаляет этот атрибут у остальных моделей.
+
+На странице ленты кнопка «Характеристики» открывает список названий и значений. В ЛР5 он берётся только из mock, без Redux и API. В ЛР6 данные поступают из API через сгенерированный Axios-клиент и thunk; создателю доступно «Изменить характеристики». В форме публикации можно добавлять и удалять строки.
+
+### Обновление уже заполненной БД
+
+1. Выполнить `go run ./cmd/migrate` — создаются две дополнительные таблицы; seed основных моделей повторно не запускать.
+2. При необходимости добавить учебные характеристики: `docker exec -i lighting-equipment-go-db psql -U lighting -d lighting_equipment -v ON_ERROR_STOP=1 < scripts/seed-attributes.sql`. Скрипт повторяемый, существующие значения не заменяет.
+3. Для новой БД после основного `scripts/seed.sql` также выполнить `scripts/seed-attributes.sql`.
+4. Запустить API заново и пересоздать frontend-клиент по обновлённому Swagger.
+
+Проверка на настоящем PostgreSQL: задать `LIGHTING_TEST_DSN` и выполнить `go test ./...`. Все созданные интеграционным тестом записи откатываются транзакцией.

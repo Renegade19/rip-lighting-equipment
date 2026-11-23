@@ -24,7 +24,7 @@ func New(r *repository.Repository, redisClient *redis.Client, cfg *config.Config
 	return &Handler{Repository: r, Redis: redisClient, Config: cfg}
 }
 
-// RegisterRoutes — десять методов веб-сервиса, все адреса начинаются с /api.
+// RegisterRoutes — методы веб-сервиса, все адреса начинаются с /api.
 // Гостю доступно только чтение: список, лента, регистрация и вход.
 // Остальные методы — создателя, им нужен JWT в заголовке Authorization
 func (h *Handler) RegisterRoutes(r *gin.Engine) {
@@ -54,6 +54,8 @@ func (h *Handler) RegisterRoutes(r *gin.Engine) {
 		// ?equipmentId=3 — по ид, ?equipmentId=3&next=true — следующий после него
 		lightingEquipment.GET("/feed", optionalAuth, h.GetLightingEquipmentFeed)
 		// Черновик текущего проектировщика, ид не указывается
+		lightingEquipment.GET("/attributes", optionalAuth, h.GetLightingAttributes)
+		lightingEquipment.PUT("/:equipment_id/attributes", authRequired, h.SetLightingEquipmentAttributes)
 		lightingEquipment.GET("/draft", authRequired, h.GetLightingEquipmentDraft)
 		// Добавление: название + файлы фото и видео (multipart/form-data)
 		lightingEquipment.POST("", authRequired, h.CreateLightingEquipment)

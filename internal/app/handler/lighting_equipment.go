@@ -298,6 +298,13 @@ func (h *Handler) PublishLightingEquipment(ctx *gin.Context) {
 		return
 	}
 
+	if request.Attributes != nil {
+		if err := validateLightingEquipmentAttributes(*request.Attributes); err != nil {
+			h.errorHandler(ctx, http.StatusBadRequest, err)
+			return
+		}
+	}
+
 	shortDescription := ""
 	if request.ShortDescription != nil {
 		shortDescription = strings.TrimSpace(*request.ShortDescription)
@@ -318,7 +325,7 @@ func (h *Handler) PublishLightingEquipment(ctx *gin.Context) {
 	powerWatt := math.Round(*request.PowerWatt*100) / 100
 
 	equipment, err := h.Repository.PublishLightingEquipment(
-		getCurrentLightingUserID(ctx), equipmentID, shortDescription, powerWatt, *request.BeamAngleDeg,
+		getCurrentLightingUserID(ctx), equipmentID, shortDescription, powerWatt, *request.BeamAngleDeg, request.Attributes,
 	)
 	if err != nil {
 		h.repositoryErrorHandler(ctx, err)

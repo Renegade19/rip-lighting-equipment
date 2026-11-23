@@ -1,7 +1,34 @@
 basePath: /api
 definitions:
+  ds.LightingAttributeSerializer:
+    properties:
+      attributeId:
+        type: integer
+      attributeName:
+        type: string
+    type: object
+  ds.LightingEquipmentAttributeInput:
+    properties:
+      attributeName:
+        type: string
+      attributeValue:
+        type: string
+    type: object
+  ds.LightingEquipmentAttributeSerializer:
+    properties:
+      attributeId:
+        type: integer
+      attributeName:
+        type: string
+      attributeValue:
+        type: string
+    type: object
   ds.LightingEquipmentFeedSerializer:
     properties:
+      attributes:
+        items:
+          $ref: '#/definitions/ds.LightingEquipmentAttributeSerializer'
+        type: array
       beamAngleDeg:
         type: integer
       creator:
@@ -37,6 +64,10 @@ definitions:
     type: object
   ds.LightingEquipmentSerializer:
     properties:
+      attributes:
+        items:
+          $ref: '#/definitions/ds.LightingEquipmentAttributeSerializer'
+        type: array
       beamAngleDeg:
         type: integer
       createdAt:
@@ -110,6 +141,10 @@ definitions:
     type: object
   ds.PublishLightingEquipmentSerializer:
     properties:
+      attributes:
+        items:
+          $ref: '#/definitions/ds.LightingEquipmentAttributeInput'
+        type: array
       beamAngleDeg:
         type: integer
       powerWatt:
@@ -128,6 +163,13 @@ definitions:
       password:
         example: lumicalc-demo
         type: string
+    type: object
+  ds.SetLightingEquipmentAttributesSerializer:
+    properties:
+      attributes:
+        items:
+          $ref: '#/definitions/ds.LightingEquipmentAttributeInput'
+        type: array
     type: object
   ds.SetLightingEquipmentLikeSerializer:
     properties:
@@ -269,6 +311,55 @@ paths:
       summary: Удаление светильника
       tags:
       - lighting-equipment
+  /lighting-equipment/{equipment_id}/attributes:
+    put:
+      consumes:
+      - application/json
+      description: Полная замена набора у своего черновика или опубликованного светильника;
+        пустой массив удаляет все его значения. Новые имена добавляются в справочник
+        без изменения схемы БД.
+      parameters:
+      - description: Ид светильника
+        in: path
+        name: equipment_id
+        required: true
+        type: integer
+      - description: Наименования и значения; attributes обязателен, [] очищает набор
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/ds.SetLightingEquipmentAttributesSerializer'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/ds.LightingEquipmentAttributeSerializer'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ds.StatusSerializer'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ds.StatusSerializer'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ds.StatusSerializer'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ds.StatusSerializer'
+      security:
+      - BearerAuth: []
+      summary: Заменить характеристики своего светильника
+      tags:
+      - lighting-equipment
   /lighting-equipment/{equipment_id}/like:
     post:
       consumes:
@@ -359,6 +450,22 @@ paths:
       security:
       - BearerAuth: []
       summary: Публикация светильника
+      tags:
+      - lighting-equipment
+  /lighting-equipment/attributes:
+    get:
+      description: Наименования произвольных атрибутов. Значения находятся в подробном
+        ответе ленты.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/ds.LightingAttributeSerializer'
+            type: array
+      summary: Справочник характеристик светильников
       tags:
       - lighting-equipment
   /lighting-equipment/draft:

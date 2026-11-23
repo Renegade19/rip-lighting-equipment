@@ -40,12 +40,14 @@ func main() {
 		&ds.LightingUser{},
 		&ds.LightingEquipment{},
 		&ds.LightingEquipmentLike{},
+		&ds.LightingAttribute{},
+		&ds.LightingEquipmentAttributeValue{},
 	)
 	if err != nil {
 		log.Fatalf("ошибка миграций: %v", err)
 	}
 
-	log.Info("Миграции выполнены успешно: lighting_users, lighting_equipment, lighting_equipment_likes")
+	log.Info("Миграции выполнены успешно: lighting_users, lighting_equipment, lighting_equipment_likes, lighting_attributes, lighting_equipment_attribute_values")
 }
 
 func renameMediaColumns(db *gorm.DB) error {

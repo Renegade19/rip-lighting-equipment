@@ -12,10 +12,11 @@ const (
 // LightingEquipment — услуга: модель светильника.
 // Два поля по предметной области: мощность (Вт) и угол рассеивания (°)
 type LightingEquipment struct {
-	EquipmentID      int     `gorm:"column:equipment_id;primaryKey;size:32"`
-	EquipmentName    string  `gorm:"column:equipment_name;type:varchar(150);not null"`
-	ShortDescription *string `gorm:"column:short_description;type:varchar(500)"`
-	EquipmentStatus  string  `gorm:"column:equipment_status;type:lighting_equipment_status;not null;default:'черновик'"`
+	Attributes       []LightingEquipmentAttributeSerializer `gorm:"-"`
+	EquipmentID      int                                    `gorm:"column:equipment_id;primaryKey;size:32"`
+	EquipmentName    string                                 `gorm:"column:equipment_name;type:varchar(150);not null"`
+	ShortDescription *string                                `gorm:"column:short_description;type:varchar(500)"`
+	EquipmentStatus  string                                 `gorm:"column:equipment_status;type:lighting_equipment_status;not null;default:'черновик'"`
 	// Имена файлов в бакете Minio (сами файлы хранятся в Minio).
 	// Обязательные: фото и видео задаются при создании, по кнопке «Далее»
 	ImageName string `gorm:"column:image_name;type:varchar(255);not null"`
