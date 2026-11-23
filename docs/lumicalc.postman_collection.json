@@ -274,7 +274,7 @@
             "description": "Переход черновик → опубликован. Статус и дату формирования проставляет сервер.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"shortDescription\": \"Светодиодная лампа для общего освещения жилых помещений, тёплый белый свет.\",\n  \"powerWatt\": 8.5,\n  \"beamAngleDeg\": 200\n}",
+              "raw": "{\n  \"shortDescription\": \"Светодиодная лампа для общего освещения жилых помещений, тёплый белый свет.\",\n  \"powerWatt\": 8.5,\n  \"beamAngleDeg\": 200,\n  \"attributes\": [\n    {\n      \"attributeName\": \"Цоколь\",\n      \"attributeValue\": \"E27\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -404,6 +404,40 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Справочник характеристик",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/lighting-equipment/attributes"
+      }
+    },
+    {
+      "name": "Заменить характеристики своего светильника",
+      "request": {
+        "method": "PUT",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/lighting-equipment/{{equipmentId}}/attributes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"attributes\": [\n    {\n      \"attributeName\": \"Цоколь\",\n      \"attributeValue\": \"E27\"\n    }\n  ]\n}"
+        }
+      }
     }
   ],
   "variable": [
@@ -418,6 +452,10 @@
     {
       "key": "accessToken",
       "value": ""
+    },
+    {
+      "key": "equipmentId",
+      "value": "1"
     }
   ]
 }

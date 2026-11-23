@@ -49,22 +49,24 @@ func NewLightingEquipmentTileSerializer(equipment LightingEquipmentWithLikes, me
 // LightingEquipmentFeedSerializer — подробный сериализатор: светильник в ленте.
 // Вложенная сериализация: создатель отдаётся объектом, а не числом creatorId
 type LightingEquipmentFeedSerializer struct {
-	EquipmentID      int                    `json:"equipmentId"`
-	EquipmentName    string                 `json:"equipmentName"`
-	ShortDescription *string                `json:"shortDescription"`
-	ImageURL         string                 `json:"imageUrl"`
-	VideoURL         string                 `json:"videoUrl"`
-	PowerWatt        *float64               `json:"powerWatt"`
-	BeamAngleDeg     *int                   `json:"beamAngleDeg"`
-	FormedAt         *string                `json:"formedAt"`
-	Creator          LightingUserSerializer `json:"creator"`
-	LikesTotal       int64                  `json:"likesTotal"`
+	Attributes       []LightingEquipmentAttributeSerializer `json:"attributes"`
+	EquipmentID      int                                    `json:"equipmentId"`
+	EquipmentName    string                                 `json:"equipmentName"`
+	ShortDescription *string                                `json:"shortDescription"`
+	ImageURL         string                                 `json:"imageUrl"`
+	VideoURL         string                                 `json:"videoUrl"`
+	PowerWatt        *float64                               `json:"powerWatt"`
+	BeamAngleDeg     *int                                   `json:"beamAngleDeg"`
+	FormedAt         *string                                `json:"formedAt"`
+	Creator          LightingUserSerializer                 `json:"creator"`
+	LikesTotal       int64                                  `json:"likesTotal"`
 	// 1 — текущий проектировщик лайкнул светильник, 0 — нет
 	IsLikedByCurrentUser int `json:"isLikedByCurrentUser"`
 }
 
 func NewLightingEquipmentFeedSerializer(equipment LightingEquipmentWithLikes, mediaURL MediaURLFunc) LightingEquipmentFeedSerializer {
 	return LightingEquipmentFeedSerializer{
+		Attributes:           equipmentAttributeSerializers(equipment.Attributes),
 		EquipmentID:          equipment.EquipmentID,
 		EquipmentName:        equipment.EquipmentName,
 		ShortDescription:     equipment.ShortDescription,
@@ -82,21 +84,23 @@ func NewLightingEquipmentFeedSerializer(equipment LightingEquipmentWithLikes, me
 // LightingEquipmentSerializer — светильник создателя целиком:
 // ответ на получение черновика, добавление и публикацию
 type LightingEquipmentSerializer struct {
-	EquipmentID      int      `json:"equipmentId"`
-	EquipmentName    string   `json:"equipmentName"`
-	ShortDescription *string  `json:"shortDescription"`
-	EquipmentStatus  string   `json:"equipmentStatus"`
-	ImageURL         string   `json:"imageUrl"`
-	VideoURL         string   `json:"videoUrl"`
-	PowerWatt        *float64 `json:"powerWatt"`
-	BeamAngleDeg     *int     `json:"beamAngleDeg"`
-	CreatedAt        *string  `json:"createdAt"`
-	FormedAt         *string  `json:"formedAt"`
-	CreatorID        int      `json:"creatorId"`
+	Attributes       []LightingEquipmentAttributeSerializer `json:"attributes"`
+	EquipmentID      int                                    `json:"equipmentId"`
+	EquipmentName    string                                 `json:"equipmentName"`
+	ShortDescription *string                                `json:"shortDescription"`
+	EquipmentStatus  string                                 `json:"equipmentStatus"`
+	ImageURL         string                                 `json:"imageUrl"`
+	VideoURL         string                                 `json:"videoUrl"`
+	PowerWatt        *float64                               `json:"powerWatt"`
+	BeamAngleDeg     *int                                   `json:"beamAngleDeg"`
+	CreatedAt        *string                                `json:"createdAt"`
+	FormedAt         *string                                `json:"formedAt"`
+	CreatorID        int                                    `json:"creatorId"`
 }
 
 func NewLightingEquipmentSerializer(equipment LightingEquipment, mediaURL MediaURLFunc) LightingEquipmentSerializer {
 	return LightingEquipmentSerializer{
+		Attributes:       equipmentAttributeSerializers(equipment.Attributes),
 		EquipmentID:      equipment.EquipmentID,
 		EquipmentName:    equipment.EquipmentName,
 		ShortDescription: equipment.ShortDescription,
@@ -123,9 +127,10 @@ type LightingEquipmentLikesSerializer struct {
 // PublishLightingEquipmentSerializer — тело PUT публикации.
 // Указатели отличают "поле не прислали" от нулевого значения
 type PublishLightingEquipmentSerializer struct {
-	ShortDescription *string  `json:"shortDescription"`
-	PowerWatt        *float64 `json:"powerWatt"`
-	BeamAngleDeg     *int     `json:"beamAngleDeg"`
+	Attributes       *[]LightingEquipmentAttributeInput `json:"attributes"`
+	ShortDescription *string                            `json:"shortDescription"`
+	PowerWatt        *float64                           `json:"powerWatt"`
+	BeamAngleDeg     *int                               `json:"beamAngleDeg"`
 }
 
 // SetLightingEquipmentLikeSerializer — тело POST лайка: 1 ставит лайк, 0 отменяет
@@ -178,4 +183,11 @@ type LoginLightingUserResponseSerializer struct {
 type StatusSerializer struct {
 	Status      string `json:"status" example:"error"`
 	Description string `json:"description"`
+}
+
+func equipmentAttributeSerializers(attributes []LightingEquipmentAttributeSerializer) []LightingEquipmentAttributeSerializer {
+	if attributes == nil {
+		return []LightingEquipmentAttributeSerializer{}
+	}
+	return attributes
 }

@@ -135,6 +135,29 @@ const docTemplate = `{
                 }
             }
         },
+        "/lighting-equipment/attributes": {
+            "get": {
+                "description": "Наименования произвольных атрибутов. Значения находятся в подробном ответе ленты.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "lighting-equipment"
+                ],
+                "summary": "Справочник характеристик светильников",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/ds.LightingAttributeSerializer"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/lighting-equipment/draft": {
             "get": {
                 "security": [
@@ -242,6 +265,79 @@ const docTemplate = `{
                 "responses": {
                     "204": {
                         "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ds.StatusSerializer"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ds.StatusSerializer"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ds.StatusSerializer"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ds.StatusSerializer"
+                        }
+                    }
+                }
+            }
+        },
+        "/lighting-equipment/{equipment_id}/attributes": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Полная замена набора у своего черновика или опубликованного светильника; пустой массив удаляет все его значения. Новые имена добавляются в справочник без изменения схемы БД.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "lighting-equipment"
+                ],
+                "summary": "Заменить характеристики своего светильника",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Ид светильника",
+                        "name": "equipment_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Наименования и значения; attributes обязателен, [] очищает набор",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ds.SetLightingEquipmentAttributesSerializer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/ds.LightingEquipmentAttributeSerializer"
+                            }
+                        }
                     },
                     "400": {
                         "description": "Bad Request",
@@ -535,9 +631,51 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "ds.LightingAttributeSerializer": {
+            "type": "object",
+            "properties": {
+                "attributeId": {
+                    "type": "integer"
+                },
+                "attributeName": {
+                    "type": "string"
+                }
+            }
+        },
+        "ds.LightingEquipmentAttributeInput": {
+            "type": "object",
+            "properties": {
+                "attributeName": {
+                    "type": "string"
+                },
+                "attributeValue": {
+                    "type": "string"
+                }
+            }
+        },
+        "ds.LightingEquipmentAttributeSerializer": {
+            "type": "object",
+            "properties": {
+                "attributeId": {
+                    "type": "integer"
+                },
+                "attributeName": {
+                    "type": "string"
+                },
+                "attributeValue": {
+                    "type": "string"
+                }
+            }
+        },
         "ds.LightingEquipmentFeedSerializer": {
             "type": "object",
             "properties": {
+                "attributes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ds.LightingEquipmentAttributeSerializer"
+                    }
+                },
                 "beamAngleDeg": {
                     "type": "integer"
                 },
@@ -591,6 +729,12 @@ const docTemplate = `{
         "ds.LightingEquipmentSerializer": {
             "type": "object",
             "properties": {
+                "attributes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ds.LightingEquipmentAttributeSerializer"
+                    }
+                },
                 "beamAngleDeg": {
                     "type": "integer"
                 },
@@ -700,6 +844,12 @@ const docTemplate = `{
         "ds.PublishLightingEquipmentSerializer": {
             "type": "object",
             "properties": {
+                "attributes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ds.LightingEquipmentAttributeInput"
+                    }
+                },
                 "beamAngleDeg": {
                     "type": "integer"
                 },
@@ -725,6 +875,17 @@ const docTemplate = `{
                 "password": {
                     "type": "string",
                     "example": "lumicalc-demo"
+                }
+            }
+        },
+        "ds.SetLightingEquipmentAttributesSerializer": {
+            "type": "object",
+            "properties": {
+                "attributes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ds.LightingEquipmentAttributeInput"
+                    }
                 }
             }
         },

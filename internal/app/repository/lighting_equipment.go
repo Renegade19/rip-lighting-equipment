@@ -81,6 +81,10 @@ func (r *Repository) GetLightingEquipmentForFeed(currentUserID, equipmentID int,
 	if err = r.db.Take(&equipment.Creator, equipment.CreatorID).Error; err != nil {
 		return nil, err
 	}
+	equipment.Attributes, err = loadLightingEquipmentAttributes(r.db, equipment.EquipmentID)
+	if err != nil {
+		return nil, err
+	}
 	return &equipment, nil
 }
 
@@ -93,6 +97,10 @@ func (r *Repository) GetDraftLightingEquipment(creatorID int) (*ds.LightingEquip
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, ErrLightingEquipmentNotFound
 	}
+	if err != nil {
+		return nil, err
+	}
+	draft.Attributes, err = loadLightingEquipmentAttributes(r.db, draft.EquipmentID)
 	if err != nil {
 		return nil, err
 	}
@@ -143,7 +151,7 @@ func lockOwnLightingEquipment(tx *gorm.DB, creatorID, equipmentID int) (*ds.Ligh
 
 // 5. PUT публикации: переход черновик -> опубликован, других переходов метод не делает.
 // Одновременно заполняются описание и оба поля по теме, дату формирования ставит сервер
-func (r *Repository) PublishLightingEquipment(creatorID, equipmentID int, shortDescription string, powerWatt float64, beamAngleDeg int) (*ds.LightingEquipment, error) {
+func (r *Repository) PublishLightingEquipment(creatorID, equipmentID int, shortDescription string, powerWatt float64, beamAngleDeg int, attributes *[]ds.LightingEquipmentAttributeInput) (*ds.LightingEquipment, error) {
 	var published *ds.LightingEquipment
 	err := r.db.Transaction(func(tx *gorm.DB) error {
 		equipment, err := lockOwnLightingEquipment(tx, creatorID, equipmentID)
@@ -154,6 +162,15 @@ func (r *Repository) PublishLightingEquipment(creatorID, equipmentID int, shortD
 			return ErrLightingEquipmentNotDraft
 		}
 
+		if attributes != nil {
+			if err := replaceLightingEquipmentAttributes(tx, equipmentID, *attributes); err != nil {
+				return err
+			}
+		}
+		equipment.Attributes, err = loadLightingEquipmentAttributes(tx, equipmentID)
+		if err != nil {
+			return err
+		}
 		formedAt := time.Now()
 		equipment.ShortDescription = &shortDescription
 		equipment.PowerWatt = &powerWatt
