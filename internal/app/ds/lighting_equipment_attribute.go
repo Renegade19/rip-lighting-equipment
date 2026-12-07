@@ -26,10 +26,12 @@ type LightingAttributeSerializer struct {
 	AttributeID   int    `json:"attributeId"`
 	AttributeName string `json:"attributeName"`
 }
+
+// LightingEquipmentAttributeSerializer содержит имя из общего справочника и значение выбранной модели.
 type LightingEquipmentAttributeSerializer struct {
 	AttributeID    int    `json:"attributeId"`
 	AttributeName  string `json:"attributeName"`
-	AttributeValue string `json:"attributeValue"`
+	AttributeValue string `json:"attributeValue"` // В ответе пустая строка означает отсутствие значения.
 }
 
 // Идентификатор справочника назначается сервером; клиент передаёт имя и значение.

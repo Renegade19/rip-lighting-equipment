@@ -13,10 +13,10 @@ func (r *Repository) GetLightingAttributes() ([]ds.LightingAttribute, error) {
 }
 func loadLightingEquipmentAttributes(db *gorm.DB, equipmentID int) ([]ds.LightingEquipmentAttributeSerializer, error) {
 	attributes := []ds.LightingEquipmentAttributeSerializer{}
-	err := db.Table("lighting_equipment_attribute_values AS v").
-		Select("a.attribute_id, a.attribute_name, v.attribute_value").
-		Joins("JOIN lighting_attributes AS a ON a.attribute_id = v.attribute_id").
-		Where("v.equipment_id = ?", equipmentID).Order("a.attribute_name ASC").Scan(&attributes).Error
+	err := db.Table("lighting_attributes AS a").
+		Select("a.attribute_id, a.attribute_name, COALESCE(v.attribute_value, '') AS attribute_value").
+		Joins("LEFT JOIN lighting_equipment_attribute_values AS v ON v.attribute_id = a.attribute_id AND v.equipment_id = ?", equipmentID).
+		Order("a.attribute_name ASC").Scan(&attributes).Error
 	return attributes, err
 }
 
