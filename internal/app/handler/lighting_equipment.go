@@ -98,6 +98,7 @@ func (h *Handler) GetLightingEquipmentList(ctx *gin.Context) {
 //	@Description	опубликованный, ?equipmentId=3 — по ид, ?equipmentId=3&next=true —
 //	@Description	следующий после указанного. Доступен гостю.
 //	@Description	С токеном заполняется признак isLikedByCurrentUser.
+//	@Description	Поле attributes содержит общий справочник с пустыми строками для незаполненных значений модели.
 //	@Tags			lighting-equipment
 //	@Produce		json
 //	@Param			equipmentId	query		int		false	"Ид светильника; без него — первый опубликованный"

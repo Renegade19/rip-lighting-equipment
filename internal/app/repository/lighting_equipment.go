@@ -120,7 +120,14 @@ func (r *Repository) CreateDraftLightingEquipment(creatorID int, equipmentName, 
 		CreatorID:       creatorID,
 	}
 
-	err := r.db.Omit(clause.Associations).Create(&draft).Error
+	err := r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Omit(clause.Associations).Create(&draft).Error; err != nil {
+			return err
+		}
+		var err error
+		draft.Attributes, err = loadLightingEquipmentAttributes(tx, draft.EquipmentID)
+		return err
+	})
 	if errors.Is(err, gorm.ErrDuplicatedKey) {
 		return nil, ErrDraftAlreadyExists
 	}

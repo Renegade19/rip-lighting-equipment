@@ -36,29 +36,46 @@ func TestLightingEquipmentAttributesPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	input := []ds.LightingEquipmentAttributeInput{{AttributeName: "Тестовый цоколь", AttributeValue: "E27"}, {AttributeName: "Тестовая температура, К", AttributeValue: "2700"}}
-	result, err := r.SetLightingEquipmentAttributes(u.UserID, equipment.EquipmentID, input)
-	if err != nil || len(result) != 2 {
-		t.Fatalf("create: %v %v", result, err)
+	assertValues := func(attributes []ds.LightingEquipmentAttributeSerializer, socket, temperature string) {
+		t.Helper()
+		values := make(map[string]string, len(attributes))
+		for _, attribute := range attributes {
+			values[attribute.AttributeName] = attribute.AttributeValue
+		}
+		for name, want := range map[string]string{input[0].AttributeName: socket, input[1].AttributeName: temperature} {
+			if got, ok := values[name]; !ok || got != want {
+				t.Fatalf("attribute %q: found=%v, got %q, want %q", name, ok, got, want)
+			}
+		}
 	}
+	result, err := r.SetLightingEquipmentAttributes(u.UserID, equipment.EquipmentID, input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertValues(result, "E27", "2700")
 	if _, err = r.SetLightingEquipmentAttributes(u.UserID+10000, equipment.EquipmentID, nil); !errors.Is(err, ErrForeignLightingEquipment) {
 		t.Fatalf("foreign owner: %v", err)
 	}
-	unchanged, _ := loadLightingEquipmentAttributes(tx, equipment.EquipmentID)
-	if len(unchanged) != 2 {
-		t.Fatal("foreign request changed values")
+	unchanged, err := loadLightingEquipmentAttributes(tx, equipment.EquipmentID)
+	if err != nil {
+		t.Fatal(err)
 	}
+	assertValues(unchanged, "E27", "2700")
 	result, err = r.SetLightingEquipmentAttributes(u.UserID, equipment.EquipmentID, input[:1])
-	if err != nil || len(result) != 1 {
-		t.Fatalf("replace/remove: %v", err)
+	if err != nil {
+		t.Fatal(err)
 	}
+	assertValues(result, "E27", "")
 	feed, err := r.GetLightingEquipmentForFeed(0, equipment.EquipmentID, false)
-	if err != nil || len(feed.Attributes) != 1 || feed.Attributes[0].AttributeValue != "E27" {
-		t.Fatalf("feed: %v %v", feed, err)
+	if err != nil {
+		t.Fatal(err)
 	}
+	assertValues(feed.Attributes, "E27", "")
 	result, err = r.SetLightingEquipmentAttributes(u.UserID, equipment.EquipmentID, []ds.LightingEquipmentAttributeInput{})
-	if err != nil || result == nil || len(result) != 0 {
-		t.Fatalf("clear: %v %v", result, err)
+	if err != nil {
+		t.Fatal(err)
 	}
+	assertValues(result, "", "")
 	var total int64
 	tx.Model(&ds.LightingAttribute{}).Where("attribute_name IN ?", []string{input[0].AttributeName, input[1].AttributeName}).Count(&total)
 	if total != 2 {
@@ -74,17 +91,24 @@ func TestLightingEquipmentAttributesPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	assertValues(draft.Attributes, "", "")
 	published, err := r.PublishLightingEquipment(u.UserID, draft.EquipmentID, "Описание", 4.8, 300, &input)
-	if err != nil || len(published.Attributes) != 2 {
-		t.Fatalf("publish attributes: %v %v", published, err)
+	if err != nil {
+		t.Fatal(err)
 	}
+	assertValues(published.Attributes, "E27", "2700")
+	otherAttributes, err := loadLightingEquipmentAttributes(tx, equipment.EquipmentID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertValues(otherAttributes, "", "")
 	_, err = r.PublishLightingEquipment(u.UserID, draft.EquipmentID, "Повтор", 4.8, 300, &[]ds.LightingEquipmentAttributeInput{})
 	if !errors.Is(err, ErrLightingEquipmentNotDraft) {
 		t.Fatalf("repeat publish: %v", err)
 	}
 	unchanged, err = loadLightingEquipmentAttributes(tx, draft.EquipmentID)
-	if err != nil || len(unchanged) != 2 {
-		t.Fatal("failed publish changed attributes")
+	if err != nil {
+		t.Fatal(err)
 	}
-
+	assertValues(unchanged, "E27", "2700")
 }
